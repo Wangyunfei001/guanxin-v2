@@ -19,6 +19,7 @@ from app.core.checkpoints import close_checkpointer, initialize_checkpointer
 from app.core.deps import init_preset_users
 from app.core.middleware import RequestContextMiddleware
 from app.core.responses import success
+from app.core.secret import ensure_secret_key
 from app.skills.registry import get_skill_registry
 
 # 日志配置
@@ -34,6 +35,9 @@ async def lifespan(app: FastAPI):
     """应用生命周期管理。"""
     logger.info("=== 观心 v2 启动中 ===")
 
+    # 0. 校验签名密钥策略；不满足要求时直接拒绝启动
+    ensure_secret_key()
+
     # 1. 初始化预设用户
     logger.info("Initializing preset users...")
     init_preset_users()
@@ -41,6 +45,10 @@ async def lifespan(app: FastAPI):
     # 2. 初始化 ChromaDB
     logger.info("Initializing SQLite business database...")
     initialize_database()
+    from app.services.agent_run_store import initialize_agent_runs, recover_agent_runs
+
+    initialize_agent_runs()
+    await recover_agent_runs()
 
     logger.info("Initializing LangGraph checkpoints...")
     await initialize_checkpointer()
@@ -105,6 +113,9 @@ async def lifespan(app: FastAPI):
     yield
 
     logger.info("=== 观心 v2 关闭 ===")
+    from app.agent.thread_service import close_runs
+
+    await close_runs()
     await close_checkpointer()
 
 

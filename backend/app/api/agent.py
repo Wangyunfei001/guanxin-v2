@@ -66,7 +66,7 @@ async def _config_response(
 
     from app.mcp.server import get_mcp_server_manager
 
-    servers = get_mcp_server_manager().list_servers()
+    servers = get_mcp_server_manager().list_servers(config.tenant_id)
     from app.agent.tool_catalog import build_tool_catalog, serialize_tool_specs
 
     catalog = await build_tool_catalog(
@@ -77,12 +77,12 @@ async def _config_response(
     )
     data = config.to_dict()
     data.update({
-        "agent_mode": "supervisor",
+        "agent_mode": "deepagents",
         "available_models": settings.available_models_list,
         "api_base": settings.openai_api_base,
         "tools_count": len(catalog),
         "skills_count": len(skills),
-        "available_tools": ["kb_retrieval", "web_search", "deep_research"],
+        "available_tools": ["kb_retrieval", "web_search"],
         "available_tool_specs": serialize_tool_specs(catalog),
         "available_skills": skills,
         "available_mcp_servers": [server["name"] for server in servers],
@@ -146,6 +146,11 @@ async def delete_conversation(
 ):
     """删除对话。"""
     conv_store = get_conversation_store()
+    if conv_store.get_conversation_for_user(conversation_id, user.tenant_id, user.user_id) is None:
+        return {"code": 4041, "message": "对话未找到", "data": None}
+    from app.agent.thread_service import cancel_run
+
+    await cancel_run(conversation_id)
     run_ids = get_workflow_store().list_run_ids_for_conversation(
         conversation_id, user.tenant_id, user.user_id
     )
@@ -156,6 +161,7 @@ async def delete_conversation(
         return {"code": 4041, "message": "对话未找到", "data": None}
     for run_id in run_ids:
         await delete_checkpoint_thread(run_id)
+    await delete_checkpoint_thread(f"agent:{conversation_id}")
     return success({"deleted": True})
 
 
@@ -259,7 +265,10 @@ async def update_agent_config(
 
     from app.mcp.server import get_mcp_server_manager
 
-    server_names = {item["name"] for item in get_mcp_server_manager().list_servers()}
+    server_names = {
+        item["name"]
+        for item in get_mcp_server_manager().list_servers(user.tenant_id)
+    }
     if not set(request.mcp_servers).issubset(server_names):
         raise HTTPException(status_code=422, detail="包含未知 MCP Server")
 

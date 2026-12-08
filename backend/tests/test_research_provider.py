@@ -49,28 +49,36 @@ async def test_timeout_does_not_wait_for_slow_cancellation(monkeypatch):
         await asyncio.wait_for(stopped.wait(), timeout=1)
 
 
+async def test_native_event_log_replays_stable_ids(test_client, admin_headers):
+    from tests.test_langchain import new_thread
+    from app.services import agent_run_store as runs
+    cid = new_thread(test_client, admin_headers)
+    run, _ = await runs.admit_run(cid, "replay-test")
+    for text in ["first", "second"]:
+        await runs.append_event(run, runs.protocol_event("values", {"messages": [], "report": text}))
+    await runs.finish_run(run, "completed")
+    first = await runs.read_events(cid, 0)
+    assert first == await runs.read_events(cid, 0)
+    assert await runs.read_events(cid, first[0]["seq"]) == first[1:]
+
+
+def test_links_from_model_text_are_not_verified_citations():
+    sources = provider_module._sources_from_payload({}, '[来源](https://example.com/a)')
+    assert sources[0].metadata["provenance"] == "model_text_unverified"
+
+
 @pytest.mark.asyncio
-async def test_research_stream_updates_one_stable_data_part(monkeypatch):
-    from app.api import aisdk
-
-    messages = []
-
-    class Store:
-        def add_message(self, conversation_id, message):
-            messages.append(message)
-
-    async def snapshots(**kwargs):
-        for status in ["planning", "searching", "completed"]:
-            yield {"run_id": "research-test", "status": status, "report": "完成" if status == "completed" else ""}
-
-    monkeypatch.setattr(aisdk, "get_conversation_store", lambda: Store())
-    monkeypatch.setattr(aisdk, "run_research", snapshots)
-    output = [event async for event in aisdk._stream_research(
-        user_message="研究", conversation_id="conversation-test",
-        tenant_id="tenant-a", user_id="admin", mode="deep", catalog=[],
-    )]
-    events = [json.loads(event[6:]) for event in output if event.startswith("data: {")]
-    updates = [event for event in events if event["type"] == "data-research"]
-    assert len(updates) == 3
-    assert {event["id"] for event in updates} == {"research-test"}
-    assert messages[-1].parts[0]["id"] == "research-test"
+async def test_search_keeps_actual_model_usage_and_requires_search():
+    class Responses:
+        async def create(self, **kwargs):
+            assert kwargs["tool_choice"] == "required"
+            return {"model": "actual-model", "usage": {"input_tokens": 7, "output_tokens": 3},
+                    "output": [{"type": "web_search_call"}, {"type": "message", "content": [
+                        {"type": "output_text", "text": "证据", "annotations": [
+                            {"url": "https://example.com/a", "title": "来源"}]}]}]}
+    class Client:
+        responses = Responses()
+    result = await provider_module.DeepSeekResearchProvider(client=Client()).search("query")
+    assert result.model == "actual-model" and result.usage["input_tokens"] == 7
+    assert result.search_actions == 1
+    assert result.sources[0].metadata["provenance"] == "provider_annotation"

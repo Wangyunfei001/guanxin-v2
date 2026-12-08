@@ -28,7 +28,9 @@ class Settings(BaseSettings):
     app_port: int = 8000
 
     # === 安全配置 ===
-    secret_key: str = "guanxin-v2-dev-secret-key-change-in-production"
+    # 留空时由 app.core.secret 自动生成随机密钥并持久化到 <数据目录>/.secret_key。
+    # 不要在此处填写任何会随仓库分发的固定值。
+    secret_key: str = ""
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 1440
 
@@ -53,7 +55,7 @@ class Settings(BaseSettings):
     # === 文件上传 ===
     upload_dir: str = "./data/uploads"
     user_data_path: str = "./data/users.json"
-    max_upload_size_mb: int = 20
+    max_upload_size_mb: PositiveInt = 20
 
     # === CORS ===
     cors_origins: str = "http://localhost:3000"
@@ -65,14 +67,7 @@ class Settings(BaseSettings):
 
     # === Deep Research ===
     research_model: str = "deepseek-v4-flash"
-    research_quick_rounds: int = 2
-    research_quick_searches: int = 4
-    research_quick_sources: int = 8
-    research_quick_timeout_seconds: int = 90
-    research_deep_rounds: int = 5
-    research_deep_searches: int = 20
-    research_deep_sources: int = 30
-    research_deep_timeout_seconds: int = 480
+    research_source_hosts: str = "docs.langchain.com,reference.langchain.com,api-docs.deepseek.com"
 
     # === 预设用户 ===
     preset_users_json: str = ""

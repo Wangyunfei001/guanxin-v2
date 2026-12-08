@@ -24,7 +24,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `${process.env.CI ? 'python' : './.venv/bin/python'} -m uvicorn app.main:app --host 127.0.0.1 --port 18000`,
+      command: `${process.env.CI ? 'python' : './.venv/bin/python'} -m uvicorn ${process.env.GUANXIN_E2E_AGENT_FIXTURE ? 'tests.native_app:app' : 'app.main:app'} --host 127.0.0.1 --port 18000`,
       cwd: backendDirectory,
       url: "http://127.0.0.1:18000/health",
       timeout: 120_000,
@@ -37,6 +37,9 @@ export default defineConfig({
         CHROMA_PERSIST_DIR: path.join(e2eRoot, "chroma"),
         UPLOAD_DIR: path.join(e2eRoot, "uploads"),
         USER_DATA_PATH: path.join(e2eRoot, "users.json"),
+        // Keep the upload ceiling small so the limit is testable without
+        // pushing tens of megabytes through the browser.
+        MAX_UPLOAD_SIZE_MB: "1",
         OPENAI_API_KEY: "",
         EMBEDDING_PROVIDER: "openai",
         EMBEDDING_API_KEY: "",

@@ -65,11 +65,16 @@ SEED_AGENT_CONFIGS: List[Dict[str, Any]] = [
         "system_prompt": DEMO_SYSTEM_PROMPT,
         "temperature": 0.7,
         "max_tokens": 4096,
-        "enabled_tools": ["kb_retrieval", "web_search", "deep_research"],
-        "enabled_skills": ["data_analysis", "text_summary"],
+        "enabled_tools": ["kb_retrieval", "web_search"],
+        # query_users is read-only and admin-only; it powers the users dashboard.
+        "enabled_skills": ["data_analysis", "text_summary", "query_users"],
         "mcp_servers": ["weather"],
     },
 ]
+
+# === 预设租户 ===
+# Agent 配置、默认 MCP Server 与示例文档都按这个列表为每个租户初始化。
+SEED_TENANT_IDS: List[str] = ["tenant-a", "tenant-b"]
 
 # === 默认 MCP Server 配置 ===
 SEED_MCP_SERVERS: List[Dict[str, Any]] = [
