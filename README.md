@@ -1,5 +1,15 @@
 # 观心 v2
 
+> **Guanxin v2** is a multi-tenant AI agent platform built with FastAPI, LangGraph, Next.js 15, React 19, AI SDK and assistant-ui.
+>
+> - **Multi-tenant by design**: JWT / API key auth, tenant isolation, and RBAC across the API, skill executor and agent tools.
+> - **Knowledge base (RAG)**: upload PDF / DOCX, chunk, embed locally with bge-m3, and retrieve via ChromaDB.
+> - **Durable agent runs**: LangGraph interrupt/resume with a dedicated SQLite checkpoint, so workflows of up to 16 steps survive refreshes and restarts, including human approval steps.
+> - **MCP both ways**: the agent calls external MCP servers, and a read-only MCP gateway lets any MCP client query a tenant's knowledge base.
+> - **Deep research**: fast and deep research modes with sources, budgets, cancellation and restart recovery.
+>
+> Quick start: `./scripts/start.sh`, then open http://localhost:3000.
+
 交付版本：`v0.2.0-demo`，应用版本 `0.2.0`。发布状态与真实场景记录见 [验收报告](docs/releases/v0.2.0-demo-acceptance.md)，演示步骤见 [Demo 操作手册](docs/demo-guide.md)。
 
 观心 v2 是一个面向稳定演示的多租户 AI Agent 全栈项目。当前主链路使用 FastAPI、LangGraph、SQLite、ChromaDB、Next.js 15、React 19、AI SDK 与 assistant-ui。
